@@ -417,6 +417,11 @@
         var nt = { id: t.id, nom: nom.value.trim(), zone: zone.value, jours: j, freq: fl, duree: du.value, active: ac.value === 'OUI' };
         var loc = t.id ? t : { id: '', derniere: '', echeance: '' }; Object.keys(nt).forEach(function (k) { if (k !== 'id') loc[k] = nt[k]; }); loc.points = PTS[du.value] || 2;
         if (!t.id) S.admin.taches.push(loc);
+        else if (S.jour) { // liste du jour mise à jour tout de suite (tâches pas encore validées)
+          S.jour.lignes = S.jour.lignes.filter(function (l) { return !(l.tache === t.id && !nt.active && l.statut === 'À faire'); });
+          S.jour.lignes.forEach(function (l) { if (l.tache === t.id && l.statut !== 'Validé') { l.nom = nt.nom; l.zone = nt.zone; l.points = loc.points; } });
+          lsSet('nt_jour', S.jour); afficher();
+        }
         fermer(); adminEnvoi('adminTache', { mdp: S.mdp, tache: nt }, 'Tâche enregistrée ✓'); };
       c.append(f);
       if (!t.id) c.append(el('p', 'q', 'Une nouvelle tâche est planifiée dès aujourd\'hui (selon les points du jour), puis selon sa fréquence.'));
