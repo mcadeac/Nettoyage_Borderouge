@@ -81,7 +81,7 @@
     var nb = { tout: L.length, afaire: L.filter(function (l) { return l.statut === 'À faire' || l.statut === 'À refaire'; }).length, ctrl: actrl, ok: st.nOk };
     Object.keys(nb).forEach(function (k) { $('n-' + k).textContent = nb[k] || ''; });
     liste();
-    $('etat').textContent = 'Mis à jour à ' + heure(d.maj) + ' · objectif du jour : ' + String(d.vise).replace('.', ',') + ' points (réparti selon la fréquentation)';
+    $('etat').textContent = 'Mis à jour à ' + heure(d.maj) + ' · objectif du jour : ' + String(d.vise).replace('.', ',') + ' points (réparti selon la fréquentation)' + (d.v ? '' : ' · ⚠️ script du Sheet à mettre à jour');
   }
 
   function garde(l) {
