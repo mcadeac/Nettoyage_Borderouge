@@ -313,9 +313,13 @@
       c.append(el('h3', '', 'Options'), el('p', 'q', 'Réservé au directeur et aux encadrants : mot de passe.'));
       var f = el('form', 'autre'), i = el('input'); i.type = 'password'; i.inputMode = 'numeric'; i.placeholder = 'Mot de passe'; i.autocomplete = 'off';
       var b = el('button', 'btn', 'Entrer'); f.append(i, b); c.append(f); setTimeout(function () { i.focus(); }, 60);
-      f.onsubmit = function (e) { e.preventDefault(); b.disabled = true;
-        NT.srv('adminOuvrir', { mdp: i.value }).then(function (d) { S.mdp = i.value; S.admin = d; fermer(); ouvrirOptions(true); setTimeout(function () { S.mdp = null; }, 20 * 60e3); })
-          .catch(function (er) { b.disabled = false; i.value = ''; toast(er.message, true); }); };
+      f.onsubmit = function (e) { e.preventDefault(); var mdp = i.value; if (!mdp) return; b.disabled = true; b.textContent = 'Vérification…';
+        empreinte(mdp).then(function (h) {
+          var cache = lsGet('nt_admin', null);
+          // Mot de passe déjà vérifié sur cette tablette : ouverture immédiate avec la dernière copie, mise à jour en fond
+          if (h && h === lsGet('nt_mh', '') && cache) { entrer(mdp, cache, false); rechargerAdmin(true); return; }
+          return NT.srv('adminOuvrir', { mdp: mdp }).then(function (d) { lsSet('nt_mh', h || ''); entrer(mdp, d, true); });
+        }).catch(function (er) { b.disabled = false; b.textContent = 'Entrer'; i.value = ''; toast(er.message, true); }); };
     });
   };
   $('o-fermer').onclick = function () { vue('jour'); };
@@ -326,7 +330,18 @@
     if (frais) dessinerOptions(); else rechargerAdmin();
     if (S.jour) liste();
   }
-  function rechargerAdmin() { return NT.srv('adminOuvrir', { mdp: S.mdp }).then(function (d) { S.admin = d; dessinerOptions(); }).catch(function (e) { toast(e.message, true); }); }
+  function empreinte(t) { try { return crypto.subtle.digest('SHA-256', new TextEncoder().encode('nettoyage-lenbor|' + t)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }).catch(function () { return ''; }); } catch (e) { return Promise.resolve(''); } }
+  function entrer(mdp, d, frais) { S.mdp = mdp; S.admin = d; lsSet('nt_admin', d); fermer(); ouvrirOptions(true); clearTimeout(entrer.t); entrer.t = setTimeout(function () { S.mdp = null; }, 20 * 60e3); }
+  function rechargerAdmin(fond) {
+    return NT.srv('adminOuvrir', { mdp: S.mdp }).then(function (d) { S.admin = d; lsSet('nt_admin', d); if (S.vue === 'options') dessinerOptions(); })
+      .catch(function (e) { if (/mot de passe/i.test(e.message)) { S.mdp = null; lsSet('nt_mh', ''); lsSet('nt_admin', null); toast('Mot de passe changé : entre le nouveau', true); vue('jour'); } else if (!fond) toast(e.message, true); });
+  }
+  // Modification immédiate à l'écran, puis envoi ; en cas d'échec on recharge la vraie liste
+  function adminEnvoi(fn, arg, msg) {
+    if (S.vue === 'options') dessinerOptions();
+    return NT.srv(fn, arg).then(function (r) { if (msg) toast(msg); rechargerAdmin(true); charger(true); return r; })
+      .catch(function (er) { toast('Pas enregistré : ' + er.message, true); rechargerAdmin(true); });
+  }
   function dessinerOptions() {
     [].forEach.call($('o-tabs').children, function (x) { x.classList.toggle('on', x.dataset.o === S.oTab); });
     $('o-equipe').hidden = S.oTab !== 'equipe'; $('o-taches').hidden = S.oTab !== 'taches'; $('o-repart').hidden = S.oTab !== 'repart';
@@ -339,8 +354,9 @@
   [].forEach.call($('m-role').children, function (b) { b.onclick = function () { roleNouv = b.dataset.r; [].forEach.call($('m-role').children, function (x) { x.classList.toggle('on', x === b); }); }; });
   $('f-membre').onsubmit = function (e) { e.preventDefault(); var p = $('m-prenom').value.trim(); if (!p) return;
     p = p.charAt(0).toUpperCase() + p.slice(1);
-    NT.srv('adminMembre', { mdp: S.mdp, membre: { prenom: p, role: roleNouv } }).then(function () { $('m-prenom').value = ''; toast(p + ' ajouté(e) ✓'); rechargerAdmin(); charger(true); })
-      .catch(function (er) { toast(er.message, true); }); };
+    if (S.admin.equipe.some(function (m) { return m.actif && m.role === roleNouv && m.prenom.toLowerCase() === p.toLowerCase(); })) { toast(p + ' est déjà dans la liste', true); return; }
+    S.admin.equipe.push({ id: '', prenom: p, role: roleNouv, actif: true }); $('m-prenom').value = '';
+    adminEnvoi('adminMembre', { mdp: S.mdp, membre: { prenom: p, role: roleNouv } }, p + ' ajouté(e) ✓'); };
   function dessinerEquipe() {
     var box = $('o-liste-equipe'); box.innerHTML = '';
     ['Encadrant', 'Équipier'].forEach(function (role) {
@@ -349,11 +365,11 @@
       M.forEach(function (m) { var r = el('div', 'or' + (m.actif ? '' : ' off')); var p = el('span', 'p', m.prenom); if (!m.actif) p.append(el('small', '', 'retiré(e) de la liste'));
         var rb = el('button', 'mini', '✎ Renommer'), tb = el('button', 'mini', role === 'Encadrant' ? '→ Équipier' : '→ Encadrant'), ab = el('button', 'mini', m.actif ? 'Retirer' : 'Remettre');
         var save = function (ch) { var x = { id: m.id, prenom: m.prenom, role: m.role, actif: m.actif }; Object.keys(ch).forEach(function (k) { x[k] = ch[k]; });
-          NT.srv('adminMembre', { mdp: S.mdp, membre: x }).then(function () { rechargerAdmin(); charger(true); }).catch(function (er) { toast(er.message, true); }); };
+          Object.keys(ch).forEach(function (k) { m[k] = ch[k]; }); adminEnvoi('adminMembre', { mdp: S.mdp, membre: x }); };
         rb.onclick = function () { var n = prompt('Nouveau prénom', m.prenom); if (n && n.trim()) save({ prenom: n.trim() }); };
         tb.onclick = function () { save({ role: role === 'Encadrant' ? 'Équipier' : 'Encadrant' }); };
         ab.onclick = function () { save({ actif: !m.actif }); };
-        r.append(p, rb, tb, ab); w.append(r); });
+        if (m.id) r.append(p, rb, tb, ab); else r.append(p, el('span', 'tag', 'enregistrement…')); w.append(r); });
       box.append(w);
     });
   }
@@ -372,6 +388,7 @@
       zs[z].sort(function (a, b) { return a.nom.localeCompare(b.nom, 'fr'); }).forEach(function (t) {
         var r = el('div', 'or' + (t.active ? '' : ' off')), p = el('span', 'p', t.nom);
         p.append(el('small', '', t.freq + ' · ' + t.duree + ' (' + t.points + ' pts)' + (t.derniere ? ' · faite le ' + court(t.derniere) : '') + (t.echeance ? ' · prochaine : ' + court(t.echeance) : '') + (t.active ? '' : ' · désactivée')));
+        if (!t.id) { r.append(p, el('span', 'tag', 'enregistrement…')); w.append(r); return; }
         var e = el('button', 'mini', '✎ Modifier'); e.onclick = function () { formTache(t); };
         r.append(p, e);
         if (t.active && !auj[t.id]) { var a = el('button', 'mini', '＋ Aujourd\'hui'); a.onclick = function () { a.disabled = true;
@@ -395,10 +412,12 @@
       var du = lab('Durée (poids)', el('select')); [['Long', 4], ['Moyen', 3], ['Court', 2], ['Très rapide', 1]].forEach(function (x) { var o = el('option', '', x[0] + ' · ' + x[1] + ' pts'); o.value = x[0]; du.append(o); }); du.value = t.duree || 'Court';
       var ac = lab('Active', el('select')); [['OUI', 'Oui, à planifier'], ['NON', 'Non (désactivée)']].forEach(function (x) { var o = el('option', '', x[1]); o.value = x[0]; ac.append(o); }); ac.value = t.active === false ? 'NON' : 'OUI';
       var bt = el('div', 'bt'), an = el('button', 'btn sec', 'Annuler'), ok = el('button', 'btn', 'Enregistrer'); an.type = 'button'; an.onclick = fermer; bt.append(an, ok); f.append(bt);
-      f.onsubmit = function (e) { e.preventDefault(); ok.disabled = true;
-        var j = Number(fr.value), fl = (FREQS.filter(function (x) { return x[1] === j; })[0] || [t.freq])[0];
-        NT.srv('adminTache', { mdp: S.mdp, tache: { id: t.id, nom: nom.value.trim(), zone: zone.value, jours: j, freq: fl, duree: du.value, active: ac.value === 'OUI' } })
-          .then(function () { fermer(); toast('Tâche enregistrée ✓'); rechargerAdmin(); }).catch(function (er) { ok.disabled = false; toast(er.message, true); }); };
+      f.onsubmit = function (e) { e.preventDefault(); if (!nom.value.trim()) return;
+        var j = Number(fr.value), fl = (FREQS.filter(function (x) { return x[1] === j; })[0] || [t.freq])[0], PTS = { 'Long': 4, 'Moyen': 3, 'Court': 2, 'Très rapide': 1 };
+        var nt = { id: t.id, nom: nom.value.trim(), zone: zone.value, jours: j, freq: fl, duree: du.value, active: ac.value === 'OUI' };
+        var loc = t.id ? t : { id: '', derniere: '', echeance: '' }; Object.keys(nt).forEach(function (k) { if (k !== 'id') loc[k] = nt[k]; }); loc.points = PTS[du.value] || 2;
+        if (!t.id) S.admin.taches.push(loc);
+        fermer(); adminEnvoi('adminTache', { mdp: S.mdp, tache: nt }, 'Tâche enregistrée ✓'); };
       c.append(f);
       if (!t.id) c.append(el('p', 'q', 'Une nouvelle tâche est planifiée dès aujourd\'hui (selon les points du jour), puis selon sa fréquence.'));
     });
