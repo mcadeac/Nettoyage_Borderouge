@@ -26,8 +26,8 @@
     return attente;
   }
 
-  function appel(fn, arg) {
-    var url = (window.NT_CONFIG || {}).url;
+  function appel(fn, arg, quelScript) {
+    var url = (window.NT_CONFIG || {})[quelScript || 'url'];
     if (!url) { var e0 = new Error('L\'adresse du script n\'est pas encore renseignée (config.js).'); e0.install = true; return Promise.reject(e0); }
     var go = function () {
       return fetch(url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -49,6 +49,6 @@
     return essai();
   }
 
-  window.NT = { srv: appel };
+  window.NT = { srv: appel, clo: function (fn, arg) { return appel(fn, arg, 'clo'); } };
   if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
 })();

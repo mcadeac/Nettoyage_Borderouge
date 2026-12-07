@@ -133,6 +133,39 @@
     var q = l.statut === 'Validé' ? 'Annuler la validation de « ' + l.nom + ' » ?' : 'Annuler « fait par ' + l.par + ' » pour « ' + l.nom + ' » ?';
     if (confirm(q)) envoyer(l, 'annuler', { id: l.id }, null); }; return b; }
 
+  /* ---------- présents (planning du jour envoyé par le TDB dans le Sheet CLO LENBOR) ---------- */
+  var PL = lsGet('nt_plan', null);
+  function chargerPlanning() {
+    if (!(window.NT_CONFIG || {}).clo) return;
+    NT.clo('getPlanning').then(function (d) { PL = { rows: (d && d.rows) || [], lu: Date.now() }; lsSet('nt_plan', PL); }).catch(function () {});
+  }
+  function hm(t) { var m = String(t).match(/(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : 0; }
+  function segs(h) { var out = []; String(h || '').split('/').forEach(function (s) { var m = s.match(/(\d{1,2}):(\d{2})\D+(\d{1,2}):(\d{2})/); if (!m) return; var a = hm(m[1] + ':' + m[2]), z = hm(m[3] + ':' + m[4]); if (z <= a) z += 1440; out.push([a, z]); }); return out; }
+  function nowM() { var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return m < 5 * 60 ? m + 1440 : m; }
+  function sans2(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
+  // Présent = au planning aujourd'hui (statut travail, pas Synergy) et sur son créneau maintenant (15 min avant → 30 min après)
+  function presents() {
+    if (!PL || !PL.rows || !S.jour) return null;
+    var J = PL.rows.filter(function (r) { return r.date === S.jour.jour; }); if (!J.length) return null;
+    var n = nowM(), out = [];
+    J.forEach(function (r) { if (r.statut !== 'travail') return; if (segs(r.h).some(function (s) { return n >= s[0] - 15 && n <= s[1] + 30; })) out.push(sans2(r.nom)); });
+    return out;
+  }
+  function estPresent(prenom, P) {
+    var p = sans2(prenom); if (!p) return false;
+    return P.some(function (nom) { var w = nom.split(/\s+/)[0]; return nom === p || w === p || (p.length >= 3 && w.indexOf(p) === 0) || (w.length >= 3 && p.indexOf(w) === 0); });
+  }
+  // Grille de prénoms : d'abord les présents, bouton pour afficher les autres
+  function grille(c, gens, moi, onPick, quoi) {
+    var P = presents(), pres = P ? gens.filter(function (m) { return estPresent(m.prenom, P); }) : gens, autres = P ? gens.filter(function (m) { return pres.indexOf(m) < 0; }) : [];
+    if (P && !pres.length) { pres = gens; autres = []; c.append(el('p', 'q', 'Personne de cette liste n\'est au planning en ce moment : tout le monde est affiché.')); }
+    var mk = function (L) { var g = el('div', 'noms'); L.forEach(function (m) { var b = el('button', m.prenom === moi ? 'moi' : '', m.prenom); b.type = 'button'; b.onclick = function (e) { onPick(m.prenom, e); }; g.append(b); }); return g; };
+    if (P && autres.length && pres !== gens) c.append(el('p', 'pres', '🟢 Présent' + (pres.length > 1 ? 's' : '') + ' maintenant (planning du jour)'));
+    c.append(mk(pres));
+    if (autres.length) { var t = el('button', 'tous', 'Afficher les autres (' + autres.length + ')'); t.type = 'button'; var g2 = mk(autres); g2.hidden = true;
+      t.onclick = function () { g2.hidden = !g2.hidden; t.textContent = g2.hidden ? 'Afficher les autres (' + autres.length + ')' : 'Masquer les autres'; }; c.append(t, g2); }
+  }
+
   /* ---------- feuille du bas ---------- */
   function ouvrir(build) { var c = $('ov-c'); c.innerHTML = ''; build(c); $('ov').hidden = false; }
   function fermer() { $('ov').hidden = true; }
@@ -143,10 +176,8 @@
     ouvrir(function (c) {
       c.append(el('h3', '', l.nom));
       c.append(el('p', 'q', 'Qui a fait cette tâche ? Touche ton prénom (' + l.points + ' point' + (l.points > 1 ? 's' : '') + ' après le contrôle de l\'encadrant).'));
-      var g = el('div', 'noms'), E = (S.jour.equipe || []).filter(function (m) { return m.role === 'Équipier'; }), En = (S.jour.equipe || []).filter(function (m) { return m.role === 'Encadrant'; });
-      E.concat(En).sort(function (a, b) { return a.prenom.localeCompare(b.prenom, 'fr'); }).forEach(function (m) {
-        var b = el('button', m.prenom === moi ? 'moi' : '', m.prenom); b.type = 'button'; b.onclick = function (e) { fait(l, m.prenom, e); }; g.append(b); });
-      c.append(g);
+      var tous = (S.jour.equipe || []).slice().sort(function (a, b) { return a.prenom.localeCompare(b.prenom, 'fr'); });
+      grille(c, tous, moi, function (p, e) { fait(l, p, e); }, 'Équipe');
       var f = el('form', 'autre'), i = el('input'); i.placeholder = 'Pas dans la liste ? Tape ton prénom'; i.maxLength = 30; i.autocomplete = 'off';
       var ok = el('button', 'btn', 'Valider'); f.append(i, ok);
       f.onsubmit = function (e) { e.preventDefault(); var v = i.value.trim(); if (!v) return; v = v.charAt(0).toUpperCase() + v.slice(1); fait(l, v, null); };
@@ -168,10 +199,9 @@
       c.append(el('span', 'etape', 'Contrôle encadrant'));
       c.append(el('h3', '', l.nom));
       c.append(el('p', 'q', 'Fait par ' + l.par + (heure(l.le) ? ' à ' + heure(l.le) : '') + '. Quel encadrant contrôle ?'));
-      var g = el('div', 'noms'), En = (S.jour.equipe || []).filter(function (m) { return m.role === 'Encadrant'; });
+      var En = (S.jour.equipe || []).filter(function (m) { return m.role === 'Encadrant'; }).sort(function (a, b) { return a.prenom.localeCompare(b.prenom, 'fr'); });
       if (!En.length) c.append(el('p', 'q', 'Aucun encadrant dans la liste : ajoute-le dans ⚙︎ Options.'));
-      En.forEach(function (m) { var b = el('button', m.prenom === moi ? 'moi' : '', m.prenom); b.type = 'button'; b.onclick = function () { lsSet('nt_enca', m.prenom); verdict(l, m.prenom); }; g.append(b); });
-      c.append(g);
+      grille(c, En, moi, function (p) { lsSet('nt_enca', p); verdict(l, p); }, 'Encadrant');
     });
   }
   function verdict(l, enca) {
@@ -390,6 +420,7 @@
   }
 
   /* ---------- démarrage ---------- */
+  chargerPlanning(); setInterval(chargerPlanning, 10 * 60e3);
   var c0 = lsGet('nt_jour', null); if (c0) { S.jour = c0; afficher(); $('etat').textContent = 'Copie de ' + heure(c0.maj) + ' · mise à jour…'; }
   charger(!!c0);
   setInterval(function () { if (!document.hidden && S.vue === 'jour' && !Object.keys(S.occupe).length && $('ov').hidden) charger(true); }, 45000);
