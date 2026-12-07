@@ -122,8 +122,8 @@
     nm.append(sm); r.append(nm);
     var a = el('div', 'act');
     if (S.occupe[l.id]) a.append(el('span', 'tag', 'Envoi…'));
-    else if (l.statut === 'À faire' || l.statut === 'À refaire') { var b = el('button', 'go faire', 'Je l\'ai fait ✓'); b.onclick = function () { choisirPrenom(l); }; a.append(b); }
-    else if (l.statut === 'Fait') { var b2 = el('button', 'go ctrl', 'Contrôle enca 👀'); b2.onclick = function () { controle(l); }; a.append(b2); a.append(bAnnuler(l, 'annuler')); }
+    else if (l.statut === 'À faire' || l.statut === 'À refaire') { var b = el('button', 'go faire', 'Fait ✓'); b.onclick = function () { choisirPrenom(l); }; a.append(b); }
+    else if (l.statut === 'Fait') { var b2 = el('button', 'go ctrl', 'Contrôle 👀'); b2.onclick = function () { controle(l); }; a.append(b2); a.append(bAnnuler(l, 'annuler')); }
     else if (l.statut === 'Validé') { a.append(el('span', 'tampon', 'VALIDÉ ✓')); a.append(bAnnuler(l, 'annuler')); }
     if (S.mdp && l.statut === 'À faire' && !l.depuis) { var rm = el('button', 'ann', 'retirer de la liste'); rm.onclick = function () { retirer(l); }; a.append(rm); }
     r.append(a);
