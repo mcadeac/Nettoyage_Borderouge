@@ -13,7 +13,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=202612071405">
+<link rel="stylesheet" href="app.css?v=202612071415">
 </head>
 <body>
 <header class="hd">
@@ -28,12 +28,29 @@
 <nav class="tabs" role="tablist">
   <button role="tab" data-v="jour" aria-selected="true">Aujourd'hui</button>
   <button role="tab" data-v="classement" aria-selected="false">Classement 🏆</button>
+  <button type="button" class="mini" id="mini" title="Avancement du jour : voir le détail en bas">
+    <svg viewBox="0 0 120 130" aria-hidden="true">
+      <defs><clipPath id="cl-mini"><path d="M14 34 L106 34 L96 122 Q95 126 90 126 L30 126 Q25 126 24 122 Z"/></clipPath></defs>
+      <path d="M30 34 Q60 -6 90 34" fill="none" stroke="#1a1a1a" stroke-width="8" stroke-linecap="round"/>
+      <g clip-path="url(#cl-mini)"><rect width="120" height="130" fill="#fff"/><rect id="eau2" x="0" y="122" width="120" height="140" fill="#e4002b" style="transition:y 1s ease"/></g>
+      <path d="M14 34 L106 34 L96 122 Q95 126 90 126 L30 126 Q25 126 24 122 Z" fill="none" stroke="#1a1a1a" stroke-width="8" stroke-linejoin="round"/>
+      <rect x="8" y="28" width="104" height="12" rx="6" fill="#1a1a1a"/>
+    </svg>
+    <span><b id="mini-pct">0 %</b><small id="mini-s">—</small></span>
+  </button>
 </nav>
 
 <main>
   <!-- ===== AUJOURD'HUI ===== -->
   <section id="v-jour">
-    <div class="hero">
+    <div class="filtres" id="filtres">
+      <button data-f="tout" class="on">Toutes <i id="n-tout"></i></button>
+      <button data-f="afaire">À faire <i id="n-afaire"></i></button>
+      <button data-f="ctrl">À contrôler <i id="n-ctrl"></i></button>
+      <button data-f="ok">Validées <i id="n-ok"></i></button>
+    </div>
+    <div id="liste" class="liste"></div>
+    <div class="hero" id="hero">
       <div class="seau" id="seau" aria-hidden="true">
         <svg viewBox="0 0 120 130">
           <defs>
@@ -64,13 +81,6 @@
       </div>
     </div>
 
-    <div class="filtres" id="filtres">
-      <button data-f="tout" class="on">Toutes <i id="n-tout"></i></button>
-      <button data-f="afaire">À faire <i id="n-afaire"></i></button>
-      <button data-f="ctrl">À contrôler <i id="n-ctrl"></i></button>
-      <button data-f="ok">Validées <i id="n-ok"></i></button>
-    </div>
-    <div id="liste" class="liste"></div>
     <p class="etat" id="etat"></p>
   </section>
 
@@ -133,8 +143,8 @@
 <div class="toast" id="toast" hidden></div>
 <canvas id="confetti"></canvas>
 
-<script src="config.js?v=202612071405"></script>
-<script src="core.js?v=202612071405"></script>
-<script src="app.js?v=202612071405"></script>
+<script src="config.js?v=202612071415"></script>
+<script src="core.js?v=202612071415"></script>
+<script src="app.js?v=202612071415"></script>
 </body>
 </html>

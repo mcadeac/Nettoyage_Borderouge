@@ -62,6 +62,11 @@
     // seau
     var niv = 122 - (st.pct / 100) * 90; $('eau').style.transform = 'translateY(' + niv + 'px)';
     $('pct').textContent = st.pct + ' %';
+    var m = $('mini'), avant = $('mini-pct').textContent;
+    $('eau2').setAttribute('y', String(122 - (st.pct / 100) * 90)); $('mini-pct').textContent = st.pct + ' %';
+    $('mini-s').textContent = st.ok + '/' + st.tot + ' pts · ' + st.nOk + '/' + st.n + ' validées';
+    m.classList.toggle('plein', st.pct === 100 && st.n > 0);
+    if (avant !== st.pct + ' %' && avant !== '0 %') { m.classList.remove('bump'); void m.offsetWidth; m.classList.add('bump'); }
     $('k-pts').textContent = st.ok + ' / ' + st.tot;
     $('k-tch').textContent = st.faites + ' / ' + st.n;
     $('k-serie').textContent = d.serie || 0;
@@ -220,10 +225,11 @@
 
   /* ---------- filtres et onglets ---------- */
   [].forEach.call($('filtres').children, function (b) { b.onclick = function () { S.filtre = b.dataset.f; [].forEach.call($('filtres').children, function (x) { x.classList.toggle('on', x === b); }); liste(); }; });
-  [].forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.onclick = function () { vue(b.dataset.v); }; });
+  [].forEach.call(document.querySelectorAll('.tabs button[role=tab]'), function (b) { b.onclick = function () { vue(b.dataset.v); }; });
+  $('mini').onclick = function () { if (S.vue !== 'jour') vue('jour'); setTimeout(function () { $('hero').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50); };
   function vue(v) {
     S.vue = v;
-    [].forEach.call(document.querySelectorAll('.tabs button'), function (x) { x.setAttribute('aria-selected', String(x.dataset.v === v)); });
+    [].forEach.call(document.querySelectorAll('.tabs button[role=tab]'), function (x) { x.setAttribute('aria-selected', String(x.dataset.v === v)); });
     $('v-jour').hidden = v !== 'jour'; $('v-classement').hidden = v !== 'classement'; $('v-options').hidden = v !== 'options';
     if (v === 'classement') classement();
     if (v === 'jour') charger(true);
@@ -286,7 +292,7 @@
   [].forEach.call($('o-tabs').children, function (b) { b.onclick = function () { S.oTab = b.dataset.o; dessinerOptions(); }; });
   function ouvrirOptions(frais) {
     $('v-jour').hidden = true; $('v-classement').hidden = true; $('v-options').hidden = false; S.vue = 'options';
-    [].forEach.call(document.querySelectorAll('.tabs button'), function (x) { x.setAttribute('aria-selected', 'false'); });
+    [].forEach.call(document.querySelectorAll('.tabs button[role=tab]'), function (x) { x.setAttribute('aria-selected', 'false'); });
     if (frais) dessinerOptions(); else rechargerAdmin();
     if (S.jour) liste();
   }
