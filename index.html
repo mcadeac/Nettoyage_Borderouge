@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Nettoyage · Borderouge</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e4002b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nettoyage">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=202612071500">
+</head>
+<body>
+<header class="hd">
+  <div class="hd-l">
+    <span class="logo"><img src="logo.png" alt="KFC"></span>
+    <div class="tt"><b>Nettoyage</b><span id="h-date">—</span></div>
+  </div>
+  <button type="button" class="opt" id="b-opt" aria-label="Options">⚙︎</button>
+</header>
+<div class="stripes"></div>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-v="jour" aria-selected="true">Aujourd'hui</button>
+  <button role="tab" data-v="classement" aria-selected="false">Classement 🏆</button>
+</nav>
+
+<main>
+  <!-- ===== AUJOURD'HUI ===== -->
+  <section id="v-jour">
+    <div class="hero">
+      <div class="seau" id="seau" aria-hidden="true">
+        <svg viewBox="0 0 120 130">
+          <defs>
+            <clipPath id="cl-seau"><path d="M14 34 L106 34 L96 122 Q95 126 90 126 L30 126 Q25 126 24 122 Z"/></clipPath>
+            <pattern id="bul" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="6" cy="8" r="2.6" fill="#fff" opacity=".55"/><circle cx="16" cy="17" r="1.6" fill="#fff" opacity=".5"/></pattern>
+          </defs>
+          <path d="M30 34 Q60 -6 90 34" fill="none" stroke="#1a1a1a" stroke-width="5" stroke-linecap="round"/>
+          <g clip-path="url(#cl-seau)">
+            <rect x="0" y="0" width="120" height="130" fill="#fff"/>
+            <g id="eau" style="transform:translateY(122px)">
+              <path class="vague" d="M-120 6 Q-105 0 -90 6 T-60 6 T-30 6 T0 6 T30 6 T60 6 T90 6 T120 6 T150 6 T180 6 T210 6 T240 6 V140 H-120 Z" fill="#e4002b"/>
+              <rect x="0" y="6" width="120" height="140" fill="url(#bul)"/>
+            </g>
+          </g>
+          <path d="M14 34 L106 34 L96 122 Q95 126 90 126 L30 126 Q25 126 24 122 Z" fill="none" stroke="#1a1a1a" stroke-width="5" stroke-linejoin="round"/>
+          <rect x="10" y="29" width="100" height="9" rx="4.5" fill="#1a1a1a"/>
+        </svg>
+        <b id="pct">0 %</b>
+      </div>
+      <div class="hero-r">
+        <div class="msg" id="msg">Chargement de la liste du jour…</div>
+        <div class="kpis">
+          <div><b id="k-pts">—</b><span>points validés</span></div>
+          <div><b id="k-tch">—</b><span>tâches faites</span></div>
+          <div class="fe"><b id="k-serie">—</b><span>jours nickel</span></div>
+        </div>
+        <div class="top" id="top"></div>
+      </div>
+    </div>
+
+    <div class="filtres" id="filtres">
+      <button data-f="tout" class="on">Toutes <i id="n-tout"></i></button>
+      <button data-f="afaire">À faire <i id="n-afaire"></i></button>
+      <button data-f="ctrl">À contrôler <i id="n-ctrl"></i></button>
+      <button data-f="ok">Validées <i id="n-ok"></i></button>
+    </div>
+    <div id="liste" class="liste"></div>
+    <p class="etat" id="etat"></p>
+  </section>
+
+  <!-- ===== CLASSEMENT ===== -->
+  <section id="v-classement" hidden>
+    <div class="periodes" id="periodes">
+      <button data-p="jour">Aujourd'hui</button>
+      <button data-p="semaine" class="on">Cette semaine</button>
+      <button data-p="mois">Ce mois</button>
+      <button data-p="30">30 jours</button>
+      <button data-p="perso">Dates…</button>
+    </div>
+    <div class="perso" id="perso" hidden>
+      <label>Du <input type="date" id="p-du"></label>
+      <label>au <input type="date" id="p-au"></label>
+      <button type="button" class="btn" id="p-ok">Voir</button>
+    </div>
+    <p class="sous" id="cl-titre"></p>
+    <div class="podium" id="podium"></div>
+    <ol class="rang" id="rang"></ol>
+    <h2>Contrôles des encadrants</h2>
+    <ol class="rang petit" id="rang-enca"></ol>
+    <h2>Jour par jour</h2>
+    <div class="jours" id="cl-jours"></div>
+    <p class="note">Seules les tâches <b>validées</b> par un encadrant rapportent des points à l'équipier qui les a faites. Long = 4 pts · Moyen = 3 · Court = 2 · Très rapide = 1.</p>
+  </section>
+
+  <!-- ===== OPTIONS ===== -->
+  <section id="v-options" hidden>
+    <div class="opt-h"><h2>Options</h2><button type="button" class="btn sec" id="o-fermer">Fermer</button></div>
+    <nav class="sous-tabs" id="o-tabs">
+      <button data-o="equipe" class="on">Équipe</button>
+      <button data-o="taches">Tâches</button>
+      <button data-o="repart">Répartition</button>
+    </nav>
+    <div id="o-equipe">
+      <form class="ajout" id="f-membre">
+        <input type="text" id="m-prenom" placeholder="Prénom" maxlength="30" autocomplete="off" required>
+        <div class="seg" id="m-role"><button type="button" data-r="Équipier" class="on">Équipier</button><button type="button" data-r="Encadrant">Encadrant</button></div>
+        <button class="btn" type="submit">＋ Ajouter</button>
+      </form>
+      <div id="o-liste-equipe"></div>
+    </div>
+    <div id="o-taches" hidden>
+      <div class="o-bar"><input type="search" id="t-cherche" placeholder="Chercher une tâche…"><button type="button" class="btn" id="t-nouvelle">＋ Nouvelle tâche</button></div>
+      <p class="sous" id="t-info"></p>
+      <div id="o-liste-taches"></div>
+    </div>
+    <div id="o-repart" hidden></div>
+  </section>
+</main>
+
+<!-- feuille du bas (choix du prénom / contrôle) -->
+<div class="ov" id="ov" hidden>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <button type="button" class="x" id="ov-x" aria-label="Fermer">×</button>
+    <div id="ov-c"></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<canvas id="confetti"></canvas>
+
+<script src="config.js?v=202612071500"></script>
+<script src="core.js?v=202612071500"></script>
+<script src="app.js?v=202612071500"></script>
+</body>
+</html>
