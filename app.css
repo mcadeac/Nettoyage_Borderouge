@@ -84,7 +84,9 @@ h2 { font-family:Oswald, sans-serif; font-weight:700; font-size:22px; letter-spa
 .t .nm b { display:block; font-size:16px; line-height:1.2; }
 .t .nm small { display:flex; flex-wrap:wrap; gap:5px; margin-top:2px; font-size:13px; color:var(--mut); }
 .t .tag { border-radius:10px; padding:1px 8px; font-weight:700; font-size:12px; background:var(--pg); color:#444; }
-.t .tag.rep { background:#fde7ea; color:var(--red2); }
+.t .tag.rep { background:#ffe7b3; color:#7a3d00; }
+.t .pts.bonus { background:#fff4d6; border-style:dashed; box-shadow:0 0 0 3px #ffe7b3; }
+.t .pts.bonus span { color:#7a3d00; font-size:9px; }
 .t .tag.ko { background:var(--red); color:#fff; }
 .t .tag.qui { background:var(--waitbg); color:#7a4a00; }
 .t .tag.v { background:var(--okbg); color:var(--ok); }

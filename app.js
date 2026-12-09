@@ -13,6 +13,8 @@
   var JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
   var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
+  function fmt(n) { return String(Math.round((Number(n) || 0) * 10) / 10).replace('.', ','); }
+  function base(l) { return l.depuis ? Math.max(1, Math.min(4, Math.round(l.points / 1.3))) : l.points; }
   function dt(d) { return new Date(d + 'T12:00:00Z'); }
   function longDate(d) { var x = dt(d); return JOURS[x.getUTCDay()] + ' ' + x.getUTCDate() + ' ' + MOIS[x.getUTCMonth()]; }
   function court(d) { var x = dt(d); return JOURS[x.getUTCDay()].slice(0, 3) + '. ' + ('0' + x.getUTCDate()).slice(-2) + '/' + ('0' + (x.getUTCMonth() + 1)).slice(-2); }
@@ -64,10 +66,10 @@
     $('pct').textContent = st.pct + ' %';
     var m = $('mini'), avant = $('mini-pct').textContent;
     $('eau2').setAttribute('y', String(122 - (st.pct / 100) * 90)); $('mini-pct').textContent = st.pct + ' %';
-    $('mini-s').textContent = st.ok + '/' + st.tot + ' pts · ' + st.nOk + '/' + st.n + ' validées';
+    $('mini-s').textContent = fmt(st.ok) + '/' + fmt(st.tot) + ' pts · ' + st.nOk + '/' + st.n + ' validées';
     m.classList.toggle('plein', st.pct === 100 && st.n > 0);
     if (avant !== st.pct + ' %' && avant !== '0 %') { m.classList.remove('bump'); void m.offsetWidth; m.classList.add('bump'); }
-    $('k-pts').textContent = st.ok + ' / ' + st.tot;
+    $('k-pts').textContent = fmt(st.ok) + ' / ' + fmt(st.tot);
     $('k-tch').textContent = st.faites + ' / ' + st.n;
     $('k-serie').textContent = d.serie || 0;
     var reste = L.filter(function (l) { return l.statut !== 'Validé'; }).length, actrl = L.filter(function (l) { return l.statut === 'Fait'; }).length;
@@ -76,7 +78,7 @@
       : st.faites === 0 ? 'Au boulot l\'équipe ! ' + L.length + ' tâches pour remplir le seau'
       : 'Encore ' + (L.length - st.faites) + ' tâche' + (L.length - st.faites > 1 ? 's' : '') + ' pour remplir le seau !';
     var top = $('top'); top.innerHTML = '';
-    if (d.top && d.top.length) { top.append(el('em', '', 'Top de la semaine')); d.top.slice(0, 3).forEach(function (p, i) { top.append(el('span', '', ['🥇', '🥈', '🥉'][i] + ' ' + p.prenom + ' · ' + p.points + ' pts')); }); }
+    if (d.top && d.top.length) { top.append(el('em', '', 'Top de la semaine')); d.top.slice(0, 3).forEach(function (p, i) { top.append(el('span', '', ['🥇', '🥈', '🥉'][i] + ' ' + p.prenom + ' · ' + fmt(p.points) + ' pts')); }); }
     // compteurs des filtres
     var nb = { tout: L.length, afaire: L.filter(function (l) { return l.statut === 'À faire' || l.statut === 'À refaire'; }).length, ctrl: actrl, ok: st.nOk };
     Object.keys(nb).forEach(function (k) { $('n-' + k).textContent = nb[k] || ''; });
@@ -110,10 +112,10 @@
   function ligne(l) {
     var cls = l.statut === 'Validé' ? 'ok' : l.statut === 'Fait' ? 'fait' : l.statut === 'À refaire' ? 'refaire' : '';
     var r = el('div', 't ' + cls); r.dataset.id = l.id;
-    var p = el('div', 'pts'); p.style.setProperty('--c', COUL[l.points] || '#999'); p.append(el('b', '', l.points), el('span', '', 'pts')); r.append(p);
+    var p = el('div', 'pts' + (l.depuis ? ' bonus' : '')); p.style.setProperty('--c', COUL[base(l)] || '#999'); p.append(el('b', '', fmt(l.points)), el('span', '', l.depuis ? '×1,3' : 'pts')); r.append(p);
     var nm = el('div', 'nm'); nm.append(el('b', '', l.nom)); var sm = el('small');
-    sm.append(el('span', 'tag', DUREE[l.points] || ''));
-    if (l.depuis) { var j = Math.max(1, Math.round((dt(S.jour.jour) - dt(l.depuis)) / 864e5)); sm.append(el('span', 'tag rep', '↻ Reportée' + (j > 1 ? ' depuis ' + j + ' jours' : ' d\'hier'))); }
+    sm.append(el('span', 'tag', DUREE[base(l)] || ''));
+    if (l.depuis) { var j = Math.max(1, Math.round((dt(S.jour.jour) - dt(l.depuis)) / 864e5)); sm.append(el('span', 'tag rep', '🔥 En retard' + (j > 1 ? ' de ' + j + ' jours' : ' d\'hier') + ' · +30 % de points')); }
     if (l.statut === 'À refaire') sm.append(el('span', 'tag ko', '✗ À refaire' + (l.com ? ' : ' + l.com : '') + (l.ctrl ? ' (' + l.ctrl + ')' : '')));
     if (l.statut === 'Fait') sm.append(el('span', 'tag qui', '✓ Fait par ' + l.par + (heure(l.le) ? ' à ' + heure(l.le) : '')));
     if (l.statut === 'Validé') sm.append(el('span', 'tag v', l.par + ' · contrôlé par ' + l.ctrl + (heure(l.ctrlLe) ? ' à ' + heure(l.ctrlLe) : '')));
@@ -175,7 +177,7 @@
     var moi = lsGet('nt_moi', '');
     ouvrir(function (c) {
       c.append(el('h3', '', l.nom));
-      c.append(el('p', 'q', 'Qui a fait cette tâche ? Touche ton prénom (' + l.points + ' point' + (l.points > 1 ? 's' : '') + ' après le contrôle de l\'encadrant).'));
+      c.append(el('p', 'q', 'Qui a fait cette tâche ? Touche ton prénom (' + fmt(l.points) + ' point' + (l.points > 1 ? 's' : '') + (l.depuis ? ', bonus retard compris,' : '') + ' après le contrôle de l\'encadrant).'));
       var tous = (S.jour.equipe || []).slice().sort(function (a, b) { return a.prenom.localeCompare(b.prenom, 'fr'); });
       grille(c, tous, moi, function (p, e) { fait(l, p, e); }, 'Équipe');
       var f = el('form', 'autre'), i = el('input'); i.placeholder = 'Pas dans la liste ? Tape ton prénom'; i.maxLength = 30; i.autocomplete = 'off';
@@ -188,7 +190,7 @@
     lsSet('nt_moi', prenom); fermer();
     var x = ev ? ev.clientX : innerWidth / 2, y = ev ? ev.clientY : innerHeight / 2;
     var row = document.querySelector('.t[data-id="' + l.id + '"]'); if (row) { var rc = row.getBoundingClientRect(); x = rc.left + rc.width * .75; y = rc.top + rc.height / 2; }
-    confetti(x, y, 60); plus(x, y, '+' + l.points + ' pts');
+    confetti(x, y, 60); plus(x, y, '+' + fmt(l.points) + ' pts');
     toast(BRAVO[Math.floor(Math.random() * BRAVO.length)] + ' ' + prenom + ' ! 🧽 Un encadrant va contrôler.');
     envoyer(l, 'faire', { id: l.id, prenom: prenom }, { statut: 'Fait', par: prenom, le: maintenant(), ctrl: '', ctrlLe: '' });
   }
@@ -215,8 +217,8 @@
       ['Pas fini', 'Traces / gras', 'Mauvais produit', 'Zone oubliée'].forEach(function (m) { var b = el('button', '', m); b.type = 'button'; b.onclick = function () { motif = m; [].forEach.call(mz.children, function (x) { x.classList.toggle('on', x === b); }); }; mz.append(b); });
       var f = el('form', 'autre'), i = el('input'); i.placeholder = 'Précision (facultatif)'; i.maxLength = 120; var go = el('button', 'btn', 'Envoyer : à refaire'); f.append(i, go); f.hidden = true;
       c.append(mz, f);
-      o.onclick = function (e) { fermer(); confetti(e.clientX, e.clientY, 90); plus(e.clientX, e.clientY, '+' + l.points + ' pts ' + l.par);
-        toast('Validé ✓ · ' + l.points + ' pts pour ' + l.par);
+      o.onclick = function (e) { fermer(); confetti(e.clientX, e.clientY, 90); plus(e.clientX, e.clientY, '+' + fmt(l.points) + ' pts ' + l.par);
+        toast('Validé ✓ · ' + fmt(l.points) + ' pts pour ' + l.par);
         envoyer(l, 'controler', { id: l.id, enca: enca, ok: true }, { statut: 'Validé', ctrl: enca, ctrlLe: maintenant() }); };
       n.onclick = function () { mz.hidden = false; f.hidden = false; n.classList.add('on'); i.focus(); };
       f.onsubmit = function (e) { e.preventDefault(); var com = [motif, i.value.trim()].filter(Boolean).join(' · ') || 'À refaire'; fermer();
@@ -290,11 +292,11 @@
     $('cl-titre').textContent = (d.du === d.au ? longDate(d.du) : 'Du ' + longDate(d.du) + ' au ' + longDate(d.au)) + (cache ? ' · mise à jour…' : '');
     var E = d.equipiers, pod = $('podium'); pod.innerHTML = '';
     [1, 0, 2].forEach(function (i) { var p = E[i], w = el('div', 'pod p' + (i + 1)); if (!p) { pod.append(w); return; }
-      w.append(el('div', 'av', p.prenom.charAt(0).toUpperCase()), el('div', 'nm', p.prenom), el('div', 'pp', p.points + ' pts · ' + p.n + ' tâche' + (p.n > 1 ? 's' : '')), el('div', 'socle', String(i + 1))); pod.append(w); });
+      w.append(el('div', 'av', p.prenom.charAt(0).toUpperCase()), el('div', 'nm', p.prenom), el('div', 'pp', fmt(p.points) + ' pts · ' + p.n + ' tâche' + (p.n > 1 ? 's' : '')), el('div', 'socle', String(i + 1))); pod.append(w); });
     var max = E.length ? E[0].points : 1, ol = $('rang'); ol.innerHTML = '';
     E.forEach(function (p, i) { var li = el('li'); li.append(el('span', 'n', i < 3 ? ['🥇', '🥈', '🥉'][i] : String(i + 1)), el('span', 'p', p.prenom));
       var br = el('span', 'bar'), bi = el('i'); bi.style.width = Math.round(p.points / max * 100) + '%'; br.append(bi); li.append(br);
-      var s = el('span', 's', p.points + ' pts'); s.append(el('small', '', p.n + ' tâche' + (p.n > 1 ? 's' : ''))); li.append(s); ol.append(li); });
+      var s = el('span', 's', fmt(p.points) + ' pts'); s.append(el('small', '', p.n + ' tâche' + (p.n > 1 ? 's' : ''))); li.append(s); ol.append(li); });
     var oe = $('rang-enca'); oe.innerHTML = ''; var mx = d.encadrants.length ? d.encadrants[0].n : 1;
     d.encadrants.forEach(function (p, i) { var li = el('li'); li.append(el('span', 'n', String(i + 1)), el('span', 'p', p.prenom));
       var br = el('span', 'bar'), bi = el('i'); bi.style.width = Math.round(p.n / mx * 100) + '%'; br.append(bi); li.append(br, el('span', 's', p.n + ' ✓')); oe.append(li); });
@@ -303,7 +305,7 @@
     d.jours.slice().reverse().forEach(function (j) { var r = el('div', 'jr'); r.append(el('b', '', court(j.jour)));
       var bx = el('div', 'bx'); [['v', j.valides], ['f', j.faits], ['r', j.total - j.valides - j.faits]].forEach(function (x) { var i = el('i', x[0]); i.style.width = (j.total ? x[1] / j.total * 100 : 0) + '%'; bx.append(i); });
       bx.title = j.valides + ' validée(s), ' + j.faits + ' faite(s) non contrôlée(s), ' + (j.total - j.valides - j.faits) + ' non faite(s) / reportée(s)';
-      r.append(bx, el('span', '', j.valides + '/' + j.total + ' · ' + j.points + ' pts')); J.append(r); });
+      r.append(bx, el('span', '', j.valides + '/' + j.total + ' · ' + fmt(j.points) + ' pts')); J.append(r); });
   }
 
   /* ---------- options (mot de passe) ---------- */
@@ -419,7 +421,7 @@
         if (!t.id) S.admin.taches.push(loc);
         else if (S.jour) { // liste du jour mise à jour tout de suite (tâches pas encore validées)
           S.jour.lignes = S.jour.lignes.filter(function (l) { return !(l.tache === t.id && !nt.active && l.statut === 'À faire'); });
-          S.jour.lignes.forEach(function (l) { if (l.tache === t.id && l.statut !== 'Validé') { l.nom = nt.nom; l.zone = nt.zone; l.points = loc.points; } });
+          S.jour.lignes.forEach(function (l) { if (l.tache === t.id && l.statut !== 'Validé') { l.nom = nt.nom; l.zone = nt.zone; l.points = l.depuis ? Math.round(loc.points * 13) / 10 : loc.points; } });
           lsSet('nt_jour', S.jour); afficher();
         }
         fermer(); adminEnvoi('adminTache', { mdp: S.mdp, tache: nt }, 'Tâche enregistrée ✓'); };
