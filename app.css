@@ -57,7 +57,7 @@ h2 { font-family:Oswald, sans-serif; font-weight:700; font-size:22px; letter-spa
 .mini { margin-left:auto; display:flex; align-items:center; gap:8px; border:2px solid var(--ink); background:#fff; border-radius:24px; padding:4px 14px 4px 8px; }
 .mini svg { width:28px; height:32px; display:block; }
 .mini span { display:flex; flex-direction:column; align-items:flex-start; line-height:1.05; }
-.mini b { font-family:Oswald, sans-serif; font-size:19px; font-weight:700; }
+.mini b { white-space:nowrap; font-family:Oswald, sans-serif; font-size:19px; font-weight:700; }
 .mini small { font-size:11.5px; color:var(--mut); font-weight:700; white-space:nowrap; }
 .mini.plein { background:var(--okbg); border-color:var(--ok); }
 .mini.bump { animation:saut .6s ease; }
@@ -173,6 +173,28 @@ h2 { font-family:Oswald, sans-serif; font-weight:700; font-size:22px; letter-spa
 .jr .bx .v { background:var(--ok); } .jr .bx .f { background:var(--wait); } .jr .bx .r { background:#f3b3be; }
 .jr b { font-weight:700; } .jr span { text-align:right; color:var(--mut); font-size:14px; }
 
+/* Échelles poulet */
+.ech-intro { margin:8px 2px 10px; }
+.ech-grille { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; }
+.ech { position:relative; border:3px solid var(--ink); background:#fff; border-radius:18px; padding:10px 8px 10px; text-align:center; min-height:132px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:4px; }
+.ech .num { font-family:Oswald, sans-serif; font-weight:700; font-size:46px; line-height:1; }
+.ech .ico { font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--mut); }
+.ech .st { font-size:13px; font-weight:700; line-height:1.2; }
+.ech.auj { background:var(--okbg); border-color:var(--ok); }
+.ech.auj .st { color:var(--ok); }
+.ech.moyen { border-color:var(--wait); } .ech.moyen .st { color:#8a5300; }
+.ech.vieux { border-color:var(--red); background:#fdebee; } .ech.vieux .st { color:var(--red2); }
+.ech:active { transform:scale(.97); }
+.ech .ok { position:absolute; top:6px; right:8px; font-size:18px; }
+.ech-histo { overflow-x:auto; background:#fff; border:2px solid var(--ink); border-radius:16px; }
+.ech-histo table { width:100%; border-collapse:collapse; font-size:13px; table-layout:fixed; }
+.ech-histo th:first-child { width:84px; }
+.ech-histo td { overflow:hidden; text-overflow:ellipsis; }
+.ech-histo th, .ech-histo td { padding:6px 4px; text-align:center; border-top:1px solid #ececec; white-space:nowrap; }
+.ech-histo th { background:var(--ink); color:#fff; font-family:Oswald, sans-serif; font-weight:600; font-size:15px; border-top:0; }
+.ech-histo td:first-child, .ech-histo th:first-child { text-align:left; padding-left:10px; }
+.ech-histo td.f { background:var(--okbg); color:var(--ok); font-weight:700; }
+
 /* Options */
 .opt-h { display:flex; align-items:center; justify-content:space-between; }
 .ajout { display:flex; gap:10px; flex-wrap:wrap; align-items:center; background:#fff; border-radius:16px; padding:12px; margin-bottom:12px; }
@@ -212,6 +234,8 @@ h2 { font-family:Oswald, sans-serif; font-weight:700; font-size:22px; letter-spa
 
 /* Téléphone */
 @media (max-width:640px) {
+  .ech-grille { gap:7px; } .ech { min-height:112px; padding:8px 4px; } .ech .num { font-size:38px; } .ech .st { font-size:12px; }
+  .ech .ok { display:none; }
   .tabs { padding:10px 10px 2px; gap:6px; } .tabs button[role=tab] { padding:8px 12px; font-size:14px; } .mini { padding:3px 10px 3px 6px; } .mini svg { width:28px; height:32px; } .mini b { font-size:18px; } .mini small { display:none; }
   .tt b { font-size:24px; }
   .hero { flex-direction:column; text-align:center; padding:12px; }
@@ -226,3 +250,4 @@ h2 { font-family:Oswald, sans-serif; font-weight:700; font-size:22px; letter-spa
   .fm { grid-template-columns:1fr; }
   .pod .socle { font-size:30px; }
 }
+@media (max-width:500px) { .tabs .lg { display:none; } }

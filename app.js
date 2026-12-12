@@ -262,8 +262,9 @@
   function vue(v) {
     S.vue = v;
     [].forEach.call(document.querySelectorAll('.tabs button[role=tab]'), function (x) { x.setAttribute('aria-selected', String(x.dataset.v === v)); });
-    $('v-jour').hidden = v !== 'jour'; $('v-classement').hidden = v !== 'classement'; $('v-options').hidden = v !== 'options';
+    $('v-jour').hidden = v !== 'jour'; $('v-classement').hidden = v !== 'classement'; $('v-options').hidden = v !== 'options'; $('v-echelles').hidden = v !== 'echelles';
     if (v === 'classement') classement();
+    if (v === 'echelles') echelles();
     if (v === 'jour') charger(true);
     scrollTo(0, 0);
   }
@@ -308,6 +309,65 @@
       r.append(bx, el('span', '', j.valides + '/' + j.total + ' · ' + fmt(j.points) + ' pts')); J.append(r); });
   }
 
+  /* ---------- échelles poulet ---------- */
+  var EC = lsGet('nt_ech', null);
+  function echelles() {
+    if (EC) dessinerEch();
+    NT.srv('getEchelles', { jours: 30 }).then(function (d) { EC = d; lsSet('nt_ech', d); dessinerEch(); })
+      .catch(function (e) { $('ech-etat').textContent = /Fonction inconnue/.test(e.message) ? '⚠️ script du Sheet à mettre à jour pour les échelles' : 'Pas de mise à jour : ' + e.message; });
+  }
+  function dessinerEch() {
+    var d = EC, g = $('ech-grille'); g.innerHTML = ''; if (!d) return;
+    var auj = {}, der = {}; d.lignes.forEach(function (e) { if (e.jour === d.jour) auj[e.num] = e; });
+    (d.derniere || []).forEach(function (e) { der[e.num] = e; });
+    for (var n = 1; n <= (d.nb || 8); n++) (function (n) {
+      var e = auj[n], dr = der[n], b = el('button', 'ech'); b.type = 'button';
+      b.append(el('span', 'ico', 'Échelle'), el('span', 'num', String(n)));
+      if (e) { b.classList.add('auj'); b.append(el('span', 'ok', '✓'), el('span', 'st', 'Aujourd\'hui · ' + e.par)); }
+      else if (dr) { var j = Math.round((dt(d.jour) - dt(dr.jour)) / 864e5); b.classList.add(j >= 7 ? 'vieux' : j >= 3 ? 'moyen' : 'ok2');
+        b.append(el('span', 'st', (j === 1 ? 'Hier' : 'Il y a ' + j + ' jours') + ' · ' + dr.par)); }
+      else { b.classList.add('vieux'); b.append(el('span', 'st', 'Pas encore notée')); }
+      b.onclick = function () { if (e) annulerEch(e); else noterEch(n); };
+      g.append(b);
+    })(n);
+    // historique : 14 jours × échelles
+    var h = $('ech-histo'); h.innerHTML = ''; var t = el('table'), tr = el('tr'); tr.append(el('th', '', 'Jour'));
+    for (var k = 1; k <= (d.nb || 8); k++) tr.append(el('th', '', String(k))); t.append(tr);
+    var par = {}; d.lignes.forEach(function (e) { (par[e.jour] = par[e.jour] || {})[e.num] = e.par; });
+    for (var i = 0; i < 14; i++) { var jj = addJ(d.jour, -i), r = el('tr'); r.append(el('td', '', i === 0 ? 'Auj.' : court(jj)));
+      for (var m = 1; m <= (d.nb || 8); m++) { var p = (par[jj] || {})[m]; var td = el('td', p ? 'f' : '', p ? p.slice(0, 7) : '·'); if (p) td.title = p; r.append(td); }
+      t.append(r); }
+    h.append(t);
+    var nAuj = Object.keys(auj).length; $('ech-etat').textContent = nAuj + ' échelle' + (nAuj > 1 ? 's' : '') + ' nettoyée' + (nAuj > 1 ? 's' : '') + ' aujourd\'hui. Vert = aujourd\'hui, orange = 3 jours ou plus, rouge = 7 jours ou plus.';
+  }
+  function noterEch(n) {
+    ouvrir(function (c) {
+      c.append(el('span', 'etape', 'Échelle poulet'));
+      c.append(el('h3', '', 'Échelle ' + n + ' nettoyée'));
+      c.append(el('p', 'q', 'Qui l\'a nettoyée ? Touche ton prénom.'));
+      var tous = (S.jour && S.jour.equipe || []).slice().sort(function (a, b) { return a.prenom.localeCompare(b.prenom, 'fr'); });
+      grille(c, tous, lsGet('nt_moi', ''), function (p, ev) { enregistrerEch(n, p, ev); }, 'Équipe');
+      var f = el('form', 'autre'), i = el('input'); i.placeholder = 'Pas dans la liste ? Tape ton prénom'; i.maxLength = 30; i.autocomplete = 'off';
+      f.append(i, el('button', 'btn', 'Valider')); f.onsubmit = function (e) { e.preventDefault(); var v = i.value.trim(); if (!v) return; enregistrerEch(n, v.charAt(0).toUpperCase() + v.slice(1), null); };
+      c.append(f);
+    });
+  }
+  function enregistrerEch(n, prenom, ev) {
+    lsSet('nt_moi', prenom); fermer();
+    var x = ev ? ev.clientX : innerWidth / 2, y = ev ? ev.clientY : innerHeight / 3; confetti(x, y, 60);
+    toast('Échelle ' + n + ' nettoyée par ' + prenom + ' ✓');
+    var tmp = { id: '', jour: EC.jour, num: n, par: prenom, le: '' }; EC.lignes.push(tmp);
+    EC.derniere = (EC.derniere || []).filter(function (e) { return e.num !== n; }).concat([{ num: n, jour: EC.jour, par: prenom }]); dessinerEch();
+    NT.srv('noterEchelle', { num: n, prenom: prenom }).then(function (r) { tmp.id = r.id; tmp.le = r.le; lsSet('nt_ech', EC); echelles(); })
+      .catch(function (e) { toast('Pas enregistré : ' + e.message, true); echelles(); });
+  }
+  function annulerEch(e) {
+    if (!e.id) return;
+    if (!confirm('Annuler « échelle ' + e.num + ' nettoyée par ' + e.par + ' » ?')) return;
+    EC.lignes = EC.lignes.filter(function (x) { return x !== e; }); dessinerEch();
+    NT.srv('annulerEchelle', { id: e.id }).then(function () { toast('Annulé'); echelles(); }).catch(function (er) { toast(er.message, true); echelles(); });
+  }
+
   /* ---------- options (mot de passe) ---------- */
   $('b-opt').onclick = function () {
     if (S.mdp) { ouvrirOptions(); return; }
@@ -327,7 +387,7 @@
   $('o-fermer').onclick = function () { vue('jour'); };
   [].forEach.call($('o-tabs').children, function (b) { b.onclick = function () { S.oTab = b.dataset.o; dessinerOptions(); }; });
   function ouvrirOptions(frais) {
-    $('v-jour').hidden = true; $('v-classement').hidden = true; $('v-options').hidden = false; S.vue = 'options';
+    $('v-jour').hidden = true; $('v-classement').hidden = true; $('v-echelles').hidden = true; $('v-options').hidden = false; S.vue = 'options';
     [].forEach.call(document.querySelectorAll('.tabs button[role=tab]'), function (x) { x.setAttribute('aria-selected', 'false'); });
     if (frais) dessinerOptions(); else rechargerAdmin();
     if (S.jour) liste();

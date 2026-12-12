@@ -13,7 +13,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=202612091130">
+<link rel="stylesheet" href="app.css?v=202612121440">
 </head>
 <body>
 <header class="hd">
@@ -27,7 +27,8 @@
 
 <nav class="tabs" role="tablist">
   <button role="tab" data-v="jour" aria-selected="true">Aujourd'hui</button>
-  <button role="tab" data-v="classement" aria-selected="false">Classement 🏆</button>
+  <button role="tab" data-v="classement" aria-selected="false"><span class="lg">Classement </span>🏆</button>
+  <button role="tab" data-v="echelles" aria-selected="false">Échelles<span class="lg"> poulet</span></button>
   <button type="button" class="mini" id="mini" title="Avancement du jour : voir le détail en bas">
     <svg viewBox="0 0 120 130" aria-hidden="true">
       <defs><clipPath id="cl-mini"><path d="M14 34 L106 34 L96 122 Q95 126 90 126 L30 126 Q25 126 24 122 Z"/></clipPath></defs>
@@ -108,6 +109,15 @@
     <p class="note">Seules les tâches <b>validées</b> par un encadrant rapportent des points à l'équipier qui les a faites. Long = 4 pts · Moyen = 3 · Court = 2 · Très rapide = 1. Tâche en retard (reportée) : +30 % de points.</p>
   </section>
 
+  <!-- ===== ÉCHELLES POULET ===== -->
+  <section id="v-echelles" hidden>
+    <p class="sous ech-intro">Échelle nettoyée ? Touche son numéro puis le prénom de l'équipier qui l'a faite.</p>
+    <div class="ech-grille" id="ech-grille"></div>
+    <h2>14 derniers jours</h2>
+    <div class="ech-histo" id="ech-histo"></div>
+    <p class="etat" id="ech-etat"></p>
+  </section>
+
   <!-- ===== OPTIONS ===== -->
   <section id="v-options" hidden>
     <div class="opt-h"><h2>Options</h2><button type="button" class="btn sec" id="o-fermer">Fermer</button></div>
@@ -143,8 +153,8 @@
 <div class="toast" id="toast" hidden></div>
 <canvas id="confetti"></canvas>
 
-<script src="config.js?v=202612091130"></script>
-<script src="core.js?v=202612091130"></script>
-<script src="app.js?v=202612091130"></script>
+<script src="config.js?v=202612121440"></script>
+<script src="core.js?v=202612121440"></script>
+<script src="app.js?v=202612121440"></script>
 </body>
 </html>
